@@ -1,0 +1,14 @@
+**/bin
+**/obj
+**/.vs
+**/.vscode
+**/.idea
+**/*.user
+.git
+.gitignore
+.dockerignore
+Dockerfile
+README.md
+**/appsettings.Development.json
+**/*-service-account*.json
+**/data/media
