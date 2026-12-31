@@ -82,6 +82,9 @@ public interface IFileStorage
     Task<StoredFile?> OpenAsync(string key, CancellationToken cancellationToken = default);
 
     Task DeleteAsync(string key, CancellationToken cancellationToken = default);
+
+    /// <summary>Apaga todos os arquivos com o prefixo (ex.: stores/{empresa}/). Devolve quantos saíram.</summary>
+    Task<int> DeleteByPrefixAsync(string prefix, CancellationToken cancellationToken = default);
 }
 
 public sealed record StoredFile(Stream Content, string ContentType, long? Length);
@@ -125,6 +128,9 @@ public sealed record PaymentChargeDto(
     long? PaidAmountCents, string Description, string? CheckoutUrl, DateTime ExpiresAt, DateTime? PaidAt,
     string? CaptureMethod, int? Installments, string? ReceiptUrl, string ClientName, DateTime CreatedAt);
 
+/// <summary>O que saiu do hub ao apagar o recebedor da empresa (0 em tudo = já não existia).</summary>
+public sealed record PaymentMerchantPurge(int Merchants, int GatewayAccounts, int Charges);
+
 /// <summary>Aviso do payment-api (charge.paid, charge.expired).</summary>
 public sealed record PaymentCallback(string Event, DateTime OccurredAt, PaymentChargeDto Charge);
 
@@ -145,6 +151,9 @@ public interface IPaymentApi
     Task<PaymentChargeDto> CreateChargeAsync(string merchant, CreatePaymentChargeRequest request, CancellationToken cancellationToken = default);
     Task<PaymentChargeDto> GetChargeAsync(string merchant, Guid chargeId, CancellationToken cancellationToken = default);
     Task<PaymentChargeDto> ConfirmChargeAsync(string merchant, Guid chargeId, string? slug, string? transactionNsu, CancellationToken cancellationToken = default);
+
+    /// <summary>Exclusão da empresa: apaga o recebedor com contas, cobranças e avisos. Idempotente.</summary>
+    Task<PaymentMerchantPurge> DeleteMerchantAsync(string merchant, CancellationToken cancellationToken = default);
 
     /// <summary>Confere a assinatura X-Arka-Signature do aviso.</summary>
     bool VerifySignature(string body, string? signature);

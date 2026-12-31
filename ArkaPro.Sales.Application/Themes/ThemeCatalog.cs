@@ -77,7 +77,7 @@ public static class ThemeCatalog
 
     public static readonly IReadOnlyList<F> FooterFields =
     [
-        new("about", "Sobre a loja", FieldKind.Textarea, Max: 400),
+        new("about", "Sobre a loja", FieldKind.RichText, Max: 1200),
         new("instagram", "Instagram", FieldKind.Link), new("facebook", "Facebook", FieldKind.Link),
         new("tiktok", "TikTok", FieldKind.Link), new("youtube", "YouTube", FieldKind.Link),
         new("showWhatsApp", "Mostrar botão do WhatsApp", FieldKind.Bool, Default: true),
@@ -96,7 +96,7 @@ public static class ThemeCatalog
     private static readonly F ButtonText = new("buttonText", "Texto do botão", FieldKind.Text, Max: 30);
     private static readonly F ButtonLink = new("buttonLink", "Link do botão", FieldKind.Link);
 
-    public static readonly IReadOnlyList<BlockDefinition> CommonBlocks =
+    private static readonly IReadOnlyList<BlockDefinition> RawBlocks =
     [
         new("hero", "Banner principal", "Imagens grandes no topo, com título e botão (passam sozinhas).",
         [
@@ -142,7 +142,7 @@ public static class ThemeCatalog
         ]),
         new("textImage", "Texto com imagem", "Conte a história da loja ou destaque uma coleção.",
         [
-            new("title", "Título", FieldKind.Text, Max: 80), new("text", "Texto", FieldKind.Textarea, Max: 1500),
+            new("title", "Título", FieldKind.Text, Max: 80), new("text", "Texto", FieldKind.RichText, Max: 5000),
             new("image", "Imagem", FieldKind.Image),
             new("imageSide", "Imagem", FieldKind.Select, Options: [new("left", "À esquerda"), new("right", "À direita")], Default: "right"),
             ButtonText, ButtonLink,
@@ -167,7 +167,7 @@ public static class ThemeCatalog
             new("title", "Título", FieldKind.Text, Max: 60),
             new("items", "Perguntas", FieldKind.List, Max: 15, ItemLabel: "Pergunta", ItemFields:
             [
-                new("question", "Pergunta", FieldKind.Text, Max: 160), new("answer", "Resposta", FieldKind.Textarea, Max: 1000),
+                new("question", "Pergunta", FieldKind.Text, Max: 160), new("answer", "Resposta", FieldKind.RichText, Max: 3000),
             ]),
         ]),
         new("video", "Vídeo", "Vídeo do YouTube ou Vimeo.",
@@ -176,10 +176,14 @@ public static class ThemeCatalog
         ]),
         new("richText", "Texto", "Bloco de texto livre (políticas, sobre nós…).",
         [
-            new("title", "Título", FieldKind.Text, Max: 80), new("text", "Texto", FieldKind.Textarea, Max: 6000),
+            new("title", "Título", FieldKind.Text, Max: 80), new("text", "Texto", FieldKind.RichText, Max: 20000),
             new("align", "Alinhamento", FieldKind.Select, Options: [new("left", "À esquerda"), new("center", "No centro")], Default: "left"),
         ]),
     ];
+
+    /// <summary>Blocos com a lista de estilos que cada um aceita no editor visual.</summary>
+    public static readonly IReadOnlyList<BlockDefinition> CommonBlocks =
+        RawBlocks.Select(b => b with { Styles = BlockStyles.For(b.Type) }).ToList();
 
     public static readonly ThemeDefinition Classic = new(
         "classic", "Clássico",
@@ -210,6 +214,8 @@ public static class ThemeCatalog
             ["seo"]        = SchemaValidator.Clean(src["seo"], SeoFields, "seo"),
             ["menu"]       = CleanMenu(src["menu"]),
             ["home"]       = CleanBlocks(theme, src["home"], "home"),
+            // Modelo de onde o visual partiu (o editor mostra "Personalizado (baseado em …)")
+            ["template"]   = Templates.Exists(src["template"].AsText()) ? src["template"].AsText() : Templates.Default,
         };
 
         var pages = new JsonArray();
@@ -259,13 +265,17 @@ public static class ThemeCatalog
                       ?? throw new FieldValidationException($"{path}[{i}]", $"Bloco \"{type}\" não existe no tema {theme.Name}.");
             counts[def.Type] = counts.GetValueOrDefault(def.Type) + 1;
             if (counts[def.Type] > def.MaxPerPage) throw new FieldValidationException($"{path}[{i}]", $"\"{def.Label}\" pode aparecer no máximo {def.MaxPerPage} vez(es) por página.");
-            var id = b?["id"].AsText() is { Length: > 0 and <= 40 } bid ? bid : Guid.NewGuid().ToString("N")[..12];
+            // O id vira seletor no CSS da loja: só letras, números, - e _
+            var id = b?["id"].AsText() is { Length: > 0 and <= 40 } bid && bid.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')
+                ? bid : Guid.NewGuid().ToString("N")[..12];
             var hidden = b?["hidden"] is JsonValue hv && hv.TryGetValue<bool>(out var h) && h;
-            blocks.Add(new JsonObject
+            var block = new JsonObject
             {
                 ["id"] = id, ["type"] = def.Type, ["hidden"] = hidden,
                 ["settings"] = SchemaValidator.Clean(b?["settings"], def.Fields, $"{path}[{i}].settings"),
-            });
+            };
+            if (BlockStyles.Clean(def.Type, b?["style"], $"{path}[{i}].style") is { } style) block["style"] = style;
+            blocks.Add(block);
         }
         return blocks;
     }
@@ -273,6 +283,7 @@ public static class ThemeCatalog
     /// <summary>Visual inicial de uma loja nova: já sai bonita, o vendedor só troca as fotos e os textos.</summary>
     public static JsonObject DefaultConfig(string storeName) => new()
     {
+        ["template"] = Templates.Default,
         ["appearance"] = new JsonObject
         {
             ["primaryColor"] = "#111111", ["accentColor"] = "#e4572e", ["backgroundColor"] = "#ffffff", ["surfaceColor"] = "#f5f5f4",

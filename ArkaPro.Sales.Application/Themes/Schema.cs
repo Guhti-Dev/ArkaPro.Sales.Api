@@ -10,6 +10,8 @@ public static class FieldKind
 {
     public const string Text = "text";
     public const string Textarea = "textarea";
+    /// <summary>Texto formatado do editor do painel (HTML restrito; a loja limpa antes de mostrar).</summary>
+    public const string RichText = "richtext";
     public const string Image = "image";
     public const string Link = "link";
     public const string Number = "number";
@@ -32,7 +34,9 @@ public sealed record FieldDefinition(
     IReadOnlyList<FieldOption>? Options = null, IReadOnlyList<FieldDefinition>? ItemFields = null, string? ItemLabel = null,
     object? Default = null);
 
-public sealed record BlockDefinition(string Type, string Label, string Description, IReadOnlyList<FieldDefinition> Fields, int MaxPerPage = 10);
+/// <summary>Um tipo de bloco. <see cref="Styles"/> = chaves de <see cref="BlockStyles"/> que ele aceita no editor visual.</summary>
+public sealed record BlockDefinition(string Type, string Label, string Description, IReadOnlyList<FieldDefinition> Fields, int MaxPerPage = 10,
+    IReadOnlyList<string>? Styles = null);
 
 /// <summary>Valida e normaliza valores conforme o esquema (só passa o que foi declarado).</summary>
 public static partial class SchemaValidator
@@ -55,6 +59,7 @@ public static partial class SchemaValidator
         {
             case FieldKind.Text:
             case FieldKind.Textarea:
+            case FieldKind.RichText:
             {
                 var s = Str(node);
                 if (s is null) return null;

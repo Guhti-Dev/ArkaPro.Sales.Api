@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<BuyerAuthService>();
         services.AddScoped<PaymentEventsService>();
         services.AddScoped<OutboxProcessor>();
+        services.AddScoped<BusinessPurgeService>();
         return services;
     }
 }

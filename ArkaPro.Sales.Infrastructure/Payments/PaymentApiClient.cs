@@ -67,6 +67,15 @@ public sealed class PaymentApiClient : IPaymentApi
         await SendAsync<PaymentChargeDto>(HttpMethod.Post, $"internal/merchants/{M(merchant)}/charges/{chargeId}/confirm", new { slug, transactionNsu }, null, ct)
         ?? throw Empty();
 
+    public async Task<PaymentMerchantPurge> DeleteMerchantAsync(string merchant, CancellationToken ct = default)
+    {
+        try
+        {
+            return await SendAsync<PaymentMerchantPurge>(HttpMethod.Delete, $"internal/merchants/{M(merchant)}", null, null, ct) ?? new PaymentMerchantPurge(0, 0, 0);
+        }
+        catch (NotFoundException) { return new PaymentMerchantPurge(0, 0, 0); }   // já não existia
+    }
+
     public bool VerifySignature(string body, string? signatureHeader)
     {
         if (string.IsNullOrWhiteSpace(_settings.ApiKey) || string.IsNullOrWhiteSpace(signatureHeader)) return false;

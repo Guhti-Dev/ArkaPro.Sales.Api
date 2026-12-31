@@ -57,6 +57,28 @@ public sealed class R2FileStorage : IFileStorage, IDisposable
         catch (AmazonS3Exception) { /* pode não existir */ }
     }
 
+    public async Task<int> DeleteByPrefixAsync(string prefix, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(prefix) || !prefix.EndsWith('/')) throw new ArgumentException("Prefixo precisa terminar em /.", nameof(prefix));
+        var deleted = 0;
+        string? token = null;
+        do
+        {
+            var page = await _client.ListObjectsV2Async(new ListObjectsV2Request
+            {
+                BucketName = _settings.BucketName, Prefix = prefix, ContinuationToken = token, MaxKeys = 1000,
+            }, ct);
+            var keys = (page.S3Objects ?? []).Select(o => new KeyVersion { Key = o.Key }).ToList();
+            if (keys.Count > 0)
+            {
+                var result = await _client.DeleteObjectsAsync(new DeleteObjectsRequest { BucketName = _settings.BucketName, Objects = keys, Quiet = false }, ct);
+                deleted += result.DeletedObjects?.Count ?? 0;
+            }
+            token = page.IsTruncated == true ? page.NextContinuationToken : null;
+        } while (token is not null);
+        return deleted;
+    }
+
     public void Dispose() => _client.Dispose();
 }
 
@@ -92,6 +114,16 @@ public sealed class LocalFileStorage : IFileStorage
         var path = PathOf(key);
         if (File.Exists(path)) File.Delete(path);
         return Task.CompletedTask;
+    }
+
+    public Task<int> DeleteByPrefixAsync(string prefix, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(prefix) || !prefix.EndsWith('/')) throw new ArgumentException("Prefixo precisa terminar em /.", nameof(prefix));
+        var dir = PathOf(prefix.TrimEnd('/'));
+        if (!Directory.Exists(dir)) return Task.FromResult(0);
+        var count = Directory.GetFiles(dir, "*", SearchOption.AllDirectories).Length;
+        Directory.Delete(dir, recursive: true);
+        return Task.FromResult(count);
     }
 
     private string PathOf(string key)

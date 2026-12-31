@@ -157,7 +157,8 @@ public sealed class DesignService
 
     public ThemesDto Themes(Guid businessId) => new(
         ThemeCatalog.For(businessId).Select(t => new ThemeInfoDto(t.Key, t.Name, t.Description, t.ExclusiveTo is not null, t.Blocks)).ToList(),
-        ThemeCatalog.AppearanceFields, ThemeCatalog.MenuItemFields, ThemeCatalog.FooterFields, ThemeCatalog.SeoFields, ThemeCatalog.Fonts);
+        ThemeCatalog.AppearanceFields, ThemeCatalog.MenuItemFields, ThemeCatalog.FooterFields, ThemeCatalog.SeoFields, ThemeCatalog.Fonts,
+        BlockStyles.Desktop, BlockStyles.Mobile, Templates.All);
 
     public async Task<StoreDesignDto> GetAsync(UserContext user, CancellationToken ct) => ToDto(await _stores.RequireAsync(user.BusinessId, ct));
 

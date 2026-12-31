@@ -100,7 +100,7 @@ public sealed class StorefrontService
             .Select(c => new PublicCategoryDto(c.Id, c.Name, c.Slug, c.Description)).ToListAsync(ct);
         var config = DesignService.Parse(preview ? s.DraftConfig : s.PublishedConfig);
         return new PublicStoreDto(s.Id, s.Slug, s.Name, s.ThemeKey, config, s.WhatsApp, s.ContactEmail, s.ContactPhone, s.Address,
-            categories, preview, ["pix", "card"], _media.Public("")!.TrimEnd('/'));
+            categories, preview, ["pix", "card"], _media.Public("")!.TrimEnd('/'), s.ConfigVersion);
     }
 
     public async Task<PagedResult<PublicProductCardDto>> ProductsAsync(StoreRef store, string? category, string? search, string? sort,

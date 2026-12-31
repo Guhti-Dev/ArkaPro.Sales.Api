@@ -28,7 +28,8 @@ public sealed record DesignVersionDto(int Number, string ThemeKey, DateTime Crea
 /// <summary>Temas e esquemas (o painel desenha os formulários a partir disto).</summary>
 public sealed record ThemesDto(
     IReadOnlyList<ThemeInfoDto> Themes, IReadOnlyList<FieldDefinition> Appearance, IReadOnlyList<FieldDefinition> MenuItem,
-    IReadOnlyList<FieldDefinition> Footer, IReadOnlyList<FieldDefinition> Seo, IReadOnlyList<FieldOption> Fonts);
+    IReadOnlyList<FieldDefinition> Footer, IReadOnlyList<FieldDefinition> Seo, IReadOnlyList<FieldOption> Fonts,
+    IReadOnlyList<FieldDefinition> StyleDesktop, IReadOnlyList<FieldDefinition> StyleMobile, IReadOnlyList<TemplateDefinition> Templates);
 
 public sealed record ThemeInfoDto(string Key, string Name, string Description, bool Exclusive, IReadOnlyList<BlockDefinition> Blocks);
 
@@ -110,7 +111,9 @@ public sealed record PublicStoreDto(
     Guid Id, string Slug, string Name, string ThemeKey, JsonObject Config, string? WhatsApp, string? ContactEmail, string? ContactPhone,
     string? Address, IReadOnlyList<PublicCategoryDto> Categories, bool Preview, IReadOnlyList<string> PaymentMethods,
     /// <summary>Prefixo das imagens do visual: {MediaBaseUrl}/{chave}.</summary>
-    string MediaBaseUrl);
+    string MediaBaseUrl,
+    /// <summary>Versão publicada do visual: nome do arquivo de CSS gerado (/_css/v{n}.css).</summary>
+    int ConfigVersion);
 
 public sealed record PublicCategoryDto(Guid Id, string Name, string Slug, string? Description);
 
